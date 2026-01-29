@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多平台内容合规检测工具</title>
+    <style>
+        :root {
+            --primary-color: #ff2442; /* 小红书红 */
+            --primary-hover: #e0203a;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-sub: #666666;
+            --border-color: #eeeeee;
+            --risk-high: #ff4d4f;
+            --risk-med: #faad14;
+            --risk-low: #52c41a;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        /* 布局容器 */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 90vh;
+        }
+
+        /* 头部 */
+        header {
+            padding: 24px 32px;
+            border-bottom: 1px solid var(--border-color);
+            background: #fff;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        h1 span {
+            color: var(--primary-color);
+        }
+
+        .subtitle {
+            color: var(--text-sub);
+            font-size: 14px;
+        }
+
+        /* 控制区域 */
+        .controls {
+            padding: 20px 32px;
+            background: #fcfcfc;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .platform-select {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .radio-label {
+            cursor: pointer;
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            font-size: 14px;
+            transition: all 0.2s;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .radio-label:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        input[type="radio"] {
+            display: none;
+        }
+
+        input[type="radio"]:checked + .radio-label {
+            background-color: var(--primary-color);
+            color: #fff;
+            border-color: var(--primary-color);
+        }
+
+        .action-btn {
+            margin-left: auto;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .action-btn.secondary {
+            background-color: transparent;
+            color: var(--text-sub);
+            border: 1px solid var(--border-color);
+        }
+
+        .action-btn.secondary:hover {
+            border-color: var(--text-main);
+            color: var(--text-main);
+        }
+
+        /* 主内容区 */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 32px;
+            gap: 24px;
+        }
+
+        /* 输入区域 */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .input-label {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .char-count {
+            font-weight: 400;
+            color: var(--text-sub);
+            font-size: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            flex: 1;
+            min-height: 250px;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            resize: vertical;
+            font-size: 15px;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        textarea:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(255, 36, 66, 0.1);
+        }
+
+        /* 结果区域 */
+        #result-area {
+            display: none; /* 默认隐藏 */
+            flex-direction: column;
+            gap: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .score-board {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #ccc;
+        }
+
+        .score-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .score-info h3 {
+            margin-bottom: 4px;
+        }
+
+        .score-info p {
+            font-size: 13px;
+            color: var(--text-sub);
+        }
+
+        /* 风险列表 */
+        .risk-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .risk-item {
+            padding: 12px;
+            border-radius: 6px;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            font-size: 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .risk-tag {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            white-space: nowrap;
+        }
+
+        .risk-high { background-color: var(--risk-high); }
+        .risk-med { background-color: var(--risk-med); }
+        .risk-low { background-color: var(--risk-low); }
+
+        .highlight-preview {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .highlight {
+            background-color: rgba(255, 77, 79, 0.2);
+            color: #d9363e;
+            font-weight: bold;
+            border-bottom: 2px solid #ff4d4f;
+            padding: 0 2px;
+        }
+
+        /* 提示 Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 600px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .action-btn {
+                width: 100%;
+                justify-content: center;
+                margin-left: 0;
+            }
+            header, main {
+                padding: 20px;
+            }
+        }
+        
+        /* 底部版权 */
+        footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 12px;
+            color: #999;
+            border-top: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1><span>🛡️</span> 内容安全合规检测</h1>
+        <p class="subtitle">支持检测小红书、抖音、快手、闲鱼笔记及视频文案</p>
+    </header>
+
+    <section class="controls">
+        <div class="platform-select">
+            <input type="radio" id="pt-xhs" name="platform" value="xhs" checked>
+            <label for="pt-xhs" class="radio-label">📕 小红书</label>
+
+            <input type="radio" id="pt-dy" name="platform" value="dy">
+            <label for="pt-dy" class="radio-label" style="color: #000; border-color: #ddd;">🎵 抖音</label>
+
+            <input type="radio" id="pt-ks" name="platform" value="ks">
+            <label for="pt-ks" class="radio-label">🚀 快手</label>
+
+            <input type="radio" id="pt-xy" name="platform" value="xy">
+            <label for="pt-xy" class="radio-label" style="color: #ff5000;">🐟 闲鱼</label>
+        </div>
+        
+        <button class="action-btn secondary" id="clearBtn">清空</button>
+        <button class="action-btn" id="checkBtn">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            开始检测
+        </button>
+    </section>
+
+    <main>
+        <div class="input-group">
+            <div class="input-label">
+                <span>请输入标题或正文内容：</span>
+                <span class="char-count" id="charCount">0 字</span>
+            </div>
+            <textarea id="contentInput" placeholder="在此粘贴您的笔记文案、视频标题或评论内容...&#10;例如：这款面霜绝对是全网第一，效果最牛！"></textarea>
+        </div>
+
+        <div id="result-area">
+            <div class="score-board" id="scoreBoard">
+                <div class="score-circle" id="scoreCircle">--</div>
+                <div class="score-info">
+                    <h3 id="scoreTitle">等待检测</h3>
+                    <p id="scoreDesc">请输入内容并点击检测按钮</p>
+                </div>
+            </div>
+
+            <div id="riskContainer">
+                <div class="input-label">检测详情：</div>
+                <div class="risk-list" id="riskList">
+                    <!-- 动态生成风险项 -->
+                </div>
+            </div>
+
+            <div class="input-label">风险高亮预览：</div>
+            <div class="highlight-preview" id="highlightPreview">
+                <!-- 动态生成高亮文本 -->
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>⚠️ 免责声明：本工具仅为基于关键词规则的辅助参考工具，不代表官方审核结果。最终审核结果请以各平台实际后台为准。</p>
+    </footer>
+</div>
+
+<div class="toast" id="toast">提示消息</div>
+
+<script>
+    /**
+     * 规则库定义
+     * type: 'ad' (广告法极限词), 'guide' (引流), 'sensitive' (敏感词), 'prohibited' (违禁品)
+     * level: 3 (高危/必删), 2 (中危/警告), 1 (低危/建议)
+     */
+    const RULES = {
+        // 通用规则：适用于所有平台
+        common: {
+            ad: [
+                // 极限词
+                { words: ['最', '第一', '首个', '首选', '独家', '顶级', '国家级', '世界级', '绝无仅有', '万能'], level: 3, msg: '违反广告法：含有极限词（最/第一/顶级）' },
+                { words: ['100%', '百分百', '绝对', '永久', '完全', '彻底', '万能'], level: 3, msg: '违反广告法：含有绝对化承诺' },
+                { words: ['冠军', '销量第一', '抄底', '天王'], level: 3, msg: '违反广告法：禁止使用冠军/排位类词汇' },
+                { words: ['治愈', '根除', '不反弹', '无效退款'], level: 3, msg: '涉嫌虚假宣传：医疗/功效类过度承诺' }
+            ],
+            sensitive: [
+                { words: ['加微信', '加V', '微x', 'v信', '薇信', '公粽号', '公众号'], level: 2, msg: '平台引流风险：疑似引导私下交易' },
+                { words: ['淘宝', '天猫', '京东', '拼多多'], level: 2, msg: '竞品引流风险：提及外部电商平台' },
+                { words: ['兼职', '刷单', '代练', '捞人'], level: 3, msg: '高风险活动：涉嫌诈骗或违规服务' }
+            ]
+        },
+        // 小红书特有
+        xhs: {
+            custom: [
+                { words: [' TB ', '淘口令', '链接', '橱窗'], level: 2, msg: '小红书规则：禁止发外部购物链接' },
+                { words: ['代购', '高仿', '复刻', '原单', 'A货'], level: 3, msg: '小红书规则：严禁假货/代购相关内容' },
+                { words: ['互粉', '互赞', '刷量'], level: 2, msg: '社区规范：禁止数据造假互动' },
+                { words: ['多少钱', '怎么买', '私我'], level: 1, msg: '营销嫌疑：过度诱导交易评论' }
+            ]
+        },
+        // 抖音特有
+        dy: {
+            custom: [
+                { words: ['私聊', '主页有', '看简介', '上车'], level: 2, msg: '抖音规则：禁止视频内明确引导私信转化' },
+                { words: ['战狼', 'emo', '带货'], level: 1, msg: '内容建议：避免过度营销感或低俗用语' },
+                { words: ['未成年', '怀孕', '早恋'], level: 3, msg: '未成年保护：涉及未成年不良导向' }
+            ]
+        },
+        // 快手特有
+        ks: {
+            custom: [
+                { words: ['老铁', '点关注', '不迷路'], level: 1, msg: '社区风格提示：词汇较为口语化，注意正式感' },
+                { words: ['免费送', '0元购', '捡漏'], level: 2, msg: '电商规则：避免虚假营销诱导' }
+            ]
+        },
+        // 闲鱼特有
+        xy: {
+            custom: [
+                { words: ['微信交易', '走链接', '第三方', '面交'], level: 3, msg: '闲鱼规则：严禁脱离平台交易' },
+                { words: ['成色99新', '99新'], level: 2, msg: '商品描述："99新"需符合实际，避免纠纷' },
+                { words: ['信用卡', '套现', '花呗', '借呗'], level: 3, msg: '金融风险：严禁金融违规服务' }
+            ]
+        }
+    };
+
+    // DOM 元素
+    const contentInput = document.getElementById('contentInput');
+    const charCount = document.getElementById('charCount');
+    const checkBtn = document.getElementById('checkBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const resultArea = document.getElementById('result-area');
+    const scoreBoard = document.getElementById('scoreBoard');
+    const scoreCircle = document.getElementById('scoreCircle');
+    const scoreTitle = document.getElementById('scoreTitle');
+    const scoreDesc = document.getElementById('scoreDesc');
+    const riskList = document.getElementById('riskList');
+    const highlightPreview = document.getElementById('highlightPreview');
+    const toast = document.getElementById('toast');
+
+    // 状态变量
+    let currentText = "";
+    let detectedRisks = [];
+
+    // 监听输入字数
+    contentInput.addEventListener('input', function() {
+        currentText = this.value;
+        charCount.textContent = `${currentText.length} 字`;
+        // 输入时隐藏结果，避免误导
+        if(resultArea.style.display === 'flex') {
+            resultArea.style.display = 'none';
+        }
+    });
+
+    // 清空按钮
+    clearBtn.addEventListener('click', function() {
+        contentInput.value = '';
+        currentText = '';
+        charCount.textContent = '0 字';
+        resultArea.style.display = 'none';
+        contentInput.focus();
+    });
+
+    // 检测逻辑
+    checkBtn.addEventListener('click', function() {
+        if (!currentText.trim()) {
+            showToast('请输入需要检测的内容');
+            return;
+        }
+
+        // 模拟加载过程
+        const originalBtnText = checkBtn.innerHTML;
+        checkBtn.innerHTML = '检测中...';
+        checkBtn.disabled = true;
+
+        setTimeout(() => {
+            performCheck();
+            checkBtn.innerHTML = originalBtnText;
+            checkBtn.disabled = false;
+        }, 400); // 400ms 延迟增加真实感
+    });
+
+    function performCheck() {
+        // 获取当前选择的平台
+        const platform = document.querySelector('input[name="platform"]:checked').value;
+        
+        // 合并规则
+        let activeRules = [];
+        
+        // 1. 添加通用规则
+        if (RULES.common.ad) activeRules = activeRules.concat(RULES.common.ad);
+        if (RULES.common.sensitive) activeRules = activeRules.concat(RULES.common.sensitive);
+        
+        // 2. 添加平台特有规则
+        if (RULES[platform] && RULES[platform].custom) {
+            activeRules = activeRules.concat(RULES[platform].custom);
+        }
+
+        detectedRisks = []; // 重置风险
+        
+        // 执行匹配
+        activeRules.forEach(rule => {
+            rule.words.forEach(word => {
+                // 使用正则全局匹配，忽略大小写
+                const regex = new RegExp(escapeRegExp(word), 'gi');
+                let match;
+                let count = 0;
+                
+                // 计算出现次数
+                while ((match = regex.exec(currentText)) !== null) {
+                    count++;
+                    detectedRisks.push({
+                        word: match[0], // 实际匹配到的词
+                        msg: rule.msg,
+                        level: rule.level,
+                        index: match.index
+                    });
+                }
+            });
+        });
+
+        renderResults();
+    }
+
+    // 渲染结果
+    function renderResults() {
+        resultArea.style.display = 'flex';
+        riskList.innerHTML = '';
+        
+        // 计算分数
+        let score = 100;
+        let highRiskCount = 0;
+        let medRiskCount = 0;
+
+        detectedRisks.forEach(risk => {
+            if (risk.level === 3) {
+                score -= 20;
+                highRiskCount++;
+            } else if (risk.level === 2) {
+                score -= 10;
+                medRiskCount++;
+            } else {
+                score -= 5;
+            }
+        });
+
+        if (score < 0) score = 0;
+
+        // 更新仪表盘样式
+        if (score >= 90) {
+            scoreBoard.style.borderLeftColor = '#52c41a';
+            scoreCircle.style.backgroundColor = '#52c41a';
+            scoreTitle.textContent = '内容安全';
+            scoreDesc.textContent = '未发现明显违规，建议发布';
+            if (detectedRisks.length === 0) scoreDesc.textContent = '恭喜！未检测到违禁词';
+        } else if (score >= 60) {
+            scoreBoard.style.borderLeftColor = '#faad14';
+            scoreCircle.style.backgroundColor = '#faad14';
+            scoreTitle.textContent = '存在风险';
+            scoreDesc.textContent = `检测到 ${medRiskCount} 处中风险，建议修改`;
+        } else {
+            scoreBoard.style.borderLeftColor = '#ff4d4f';
+            scoreCircle.style.backgroundColor = '#ff4d4f';
+            scoreTitle.textContent = '高危违规';
+            scoreDesc.textContent = `检测到 ${highRiskCount} 处高风险，极易被拦截！`;
+        }
+        scoreCircle.textContent = score;
+
+        // 如果没有风险
+        if (detectedRisks.length === 0) {
+            riskList.innerHTML = '<div style="padding:20px; text-align:center; color:#999;">暂无风险项</div>';
+            highlightPreview.textContent = currentText;
+            return;
+        }
+
+        // 生成风险列表 (去重显示)
+        // 简单去重：按 message 分组
+        const uniqueRisks = {};
+        detectedRisks.forEach(r => {
+            if (!uniqueRisks[r.msg]) {
+                uniqueRisks[r.msg] = { ...r, count: 0, words: new Set() };
+            }
+            uniqueRisks[r.msg].count++;
+            uniqueRisks[r.msg].words.add(r.word);
+        });
+
+        Object.values(uniqueRisks).forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'risk-item';
+            
+            let levelClass = item.level === 3 ? 'risk-high' : (item.level === 2 ? 'risk-med' : 'risk-low');
+            let levelText = item.level === 3 ? '高危' : (item.level === 2 ? '警告' : '建议');
+            
+            // 将 Set 转回数组展示
+            const wordList = Array.from(item.words).join('、');
+
+            div.innerHTML = `
+                <span class="risk-tag ${levelClass}">${levelText}</span>
+                <div>
+                    <div style="font-weight:600; margin-bottom:4px;">${item.msg}</div>
+                    <div style="color:#666; font-size:12px;">触发词汇：${wordList} (共 ${item.count} 处)</div>
+                </div>
+            `;
+            riskList.appendChild(div);
+        });
+
+        // 生成高亮文本
+        let highlightedText = currentText;
+        // 注意：这里为了演示简单，只进行简单的替换。
+        // 实际生产中，为了避免HTML标签冲突，需要更复杂的树遍历，但在单页工具中，
+        // 我们假设用户不会输入HTML标签，且按照索引倒序替换或直接replace是可行的。
+        // 这里用简单的replace替换第一个出现的可能不太准，我们构建一个正则来替换所有匹配的规则词。
+        
+        // 为了高亮，我们需要所有的违规词
+        const allBadWords = new Set(detectedRisks.map(r => r.word));
+        let tempText = currentText;
+        
+        // 按照长度排序，先替换长的，避免部分匹配问题
+        const sortedWords = Array.from(allBadWords).sort((a, b) => b.length - a.length);
+
+        sortedWords.forEach(word => {
+            // 使用正则替换，保留原词大小写
+            const reg = new RegExp(`(${escapeRegExp(word)})`, 'gi');
+            tempText = tempText.replace(reg, '<span class="highlight">$1</span>');
+        });
+
+        highlightPreview.innerHTML = tempText;
+    }
+
+    // 工具函数：转义正则特殊字符
+    function escapeRegExp(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // 显示 Toast
+    function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+
+</script>
+
+</body>
+</html>
